@@ -1,0 +1,22 @@
+# Render Blueprint: 1 web service miễn phí chạy từ Dockerfile.
+# Các biến DB_* nhập trên trang Render (sync: false = không lưu trong repo).
+services:
+  - type: web
+    name: quan-ly-thiet-bi
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /dang-nhap
+    envVars:
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_CA_CERT
+        sync: false
+      - key: DB_NAME
+        value: QLThietBi

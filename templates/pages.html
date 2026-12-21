@@ -1,0 +1,246 @@
+{{/* Bố cục: bảng dữ liệu là nội dung chính, form nhập gom vào khung gập (details) để trang gọn.
+     Form tự mở khi đang sửa một dòng. Giữ nguyên tên trường, action và route. */}}
+
+{{/* ================= PHÒNG BAN & NHÂN VIÊN ================= */}}
+{{define "phongban"}}
+<div class="cols c2">
+ <section class="pane">
+  <div class="ph"><h2>Phòng ban</h2><span class="muted small">Bấm mã để xem nhân viên</span></div>
+  <div class="scroll"><table class="t"><thead><tr><th>Mã</th><th>Tên phòng ban</th><th>Vị trí</th><th></th></tr></thead><tbody>
+  {{range .DSPB.Rows}}<tr{{if eq2 .MaPB $.PB}} class="sel"{{end}}><td><a href="/phong-ban?pb={{.MaPB}}">{{.MaPB}}</a></td><td>{{.TenPB}}</td><td>{{.ViTri}}</td><td class="act"><a class="b s sm" href="/phong-ban?pb={{.MaPB}}&suapb={{.MaPB}}">Sửa</a></td></tr>{{end}}
+  </tbody></table></div>
+  {{$p := .SuaPB}}
+  <details class="drawer"{{if $p}} open{{end}}>
+   <summary>{{if $p}}Sửa phòng ban {{$p.MaPB}}{{else}}Thêm phòng ban{{end}}</summary>
+   <form class="form" method="post" action="/phong-ban/luu">
+    <input type="hidden" name="mode" value="{{if $p}}sua{{else}}them{{end}}">
+    <div class="grid2">
+     <label>Mã PB<input name="MaPB" value="{{if $p}}{{$p.MaPB}}{{end}}" {{if $p}}readonly{{end}} placeholder="PB11"></label>
+     <label>Tên phòng ban<input name="TenPB" value="{{if $p}}{{$p.TenPB}}{{end}}"></label>
+     <label>Vị trí<input name="ViTri" value="{{if $p}}{{$p.ViTri}}{{end}}"></label>
+     <label>Điện thoại<input name="SoDienThoai" value="{{if $p}}{{$p.SoDienThoai}}{{end}}"></label>
+    </div>
+    <div class="fa"><button class="b p">Lưu phòng ban</button>{{if $p}}<a class="b s" href="/phong-ban?pb={{$.PB}}">Hủy</a>{{end}}</div>
+   </form>
+  </details>
+ </section>
+ <section class="pane">
+  <div class="ph"><h2>Nhân viên phòng {{.PB}}</h2><span class="muted small">{{if .DSNV}}{{len .DSNV.Rows}} người{{end}}</span></div>
+  <div class="scroll"><table class="t"><thead><tr><th>Mã</th><th>Họ tên</th><th>Chức vụ</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+  {{range .DSNV.Rows}}<tr><td>{{.MaNV}}</td><td>{{.HoTen}}</td><td>{{.ChucVu}}</td><td>{{badge .TrangThai}}</td><td class="act"><a class="b s sm" href="/phong-ban?pb={{$.PB}}&suanv={{.MaNV}}">Sửa</a></td></tr>{{else}}<tr><td colspan="5" class="empty">Phòng chưa có nhân viên</td></tr>{{end}}
+  </tbody></table></div>
+  {{$n := .SuaNV}}
+  <details class="drawer"{{if $n}} open{{end}}>
+   <summary>{{if $n}}Sửa nhân viên {{$n.MaNV}}{{else}}Thêm nhân viên{{end}}</summary>
+   <form class="form" method="post" action="/nhan-vien/luu">
+    <input type="hidden" name="mode" value="{{if $n}}sua{{else}}them{{end}}">
+    <div class="grid2">
+     <label>Mã NV<input name="MaNV" value="{{if $n}}{{$n.MaNV}}{{end}}" {{if $n}}readonly{{end}} placeholder="NV021"></label>
+     <label>Họ tên<input name="HoTen" value="{{if $n}}{{$n.HoTen}}{{end}}"></label>
+     <label>Giới tính<select name="GioiTinh">{{$g := ""}}{{if $n}}{{$g = $n.GioiTinh}}{{end}}<option{{if eq2 $g "Nam"}} selected{{end}}>Nam</option><option{{if eq2 $g "Nữ"}} selected{{end}}>Nữ</option></select></label>
+     <label>Ngày sinh<input type="date" name="NgaySinh" value="{{if $n}}{{$n.NgaySinh}}{{end}}"></label>
+     <label>Email<input name="Email" value="{{if $n}}{{$n.Email}}{{end}}"></label>
+     <label>Điện thoại<input name="SoDienThoai" value="{{if $n}}{{$n.SoDienThoai}}{{end}}"></label>
+     <label>Chức vụ<input name="ChucVu" value="{{if $n}}{{$n.ChucVu}}{{end}}"></label>
+     <label>Trạng thái<select name="TrangThai">{{$t := "Đang làm"}}{{if $n}}{{$t = $n.TrangThai}}{{end}}<option{{if eq2 $t "Đang làm"}} selected{{end}}>Đang làm</option><option{{if eq2 $t "Nghỉ việc"}} selected{{end}}>Nghỉ việc</option></select></label>
+     <label class="span2">Phòng ban<select name="MaPB">{{$cur := $.PB}}{{if $n}}{{$cur = $n.MaPB}}{{end}}{{range $.DSPB.Rows}}<option value="{{.MaPB}}"{{if eq2 .MaPB $cur}} selected{{end}}>{{.MaPB}} · {{.TenPB}}</option>{{end}}</select></label>
+    </div>
+    <div class="fa"><button class="b p">Lưu nhân viên</button>{{if $n}}<a class="b s" href="/phong-ban?pb={{$.PB}}">Hủy</a>{{end}}</div>
+   </form>
+  </details>
+ </section>
+</div>
+{{end}}
+
+{{/* ================= LOẠI THIẾT BỊ ================= */}}
+{{define "loaitb"}}
+<div class="cols c21">
+ <section class="pane">
+  <div class="ph"><h2>Danh sách loại thiết bị</h2><span class="muted small">{{if .DS}}{{len .DS.Rows}} loại{{end}}</span></div>
+  <div class="scroll"><table class="t"><thead><tr><th>Mã loại</th><th>Tên loại</th><th>Mô tả</th><th class="num">Số TB</th><th></th></tr></thead><tbody>
+  {{range .DS.Rows}}<tr><td>{{.MaLoai}}</td><td>{{.TenLoai}}</td><td class="wrap">{{.MoTa}}</td><td class="num">{{.SoThietBi}}</td><td class="act"><a class="b s sm" href="/loai-tb?sua={{.MaLoai}}">Sửa</a></td></tr>{{end}}
+  </tbody></table></div>
+ </section>
+ {{$l := .Sua}}
+ <form class="pane form sticky" method="post" action="/loai-tb/luu">
+  <h2>{{if $l}}Sửa loại {{$l.MaLoai}}{{else}}Thêm loại thiết bị{{end}}</h2>
+  <input type="hidden" name="mode" value="{{if $l}}sua{{else}}them{{end}}">
+  <label>Mã loại<input name="MaLoai" value="{{if $l}}{{$l.MaLoai}}{{end}}" {{if $l}}readonly{{end}} placeholder="LTB11"></label>
+  <label>Tên loại<input name="TenLoai" value="{{if $l}}{{$l.TenLoai}}{{end}}"></label>
+  <label>Mô tả<input name="MoTa" value="{{if $l}}{{$l.MoTa}}{{end}}"></label>
+  <div class="fa"><button class="b p">Lưu</button>{{if $l}}<a class="b s" href="/loai-tb">Hủy</a>{{end}}</div>
+ </form>
+</div>
+{{end}}
+
+{{/* ================= THIẾT BỊ ================= */}}
+{{define "thietbi"}}
+<form class="filters" method="get" action="/thiet-bi">
+ <label class="grow">Tìm theo tên hoặc mã<input name="q" value="{{.Q}}" placeholder="VD: TB005, Laptop"></label>
+ <label>Phòng ban<select name="pb"><option value="">Tất cả</option>{{range .DSPB.Rows}}<option value="{{.MaPB}}"{{if eq2 .MaPB $.PB}} selected{{end}}>{{.TenPB}}</option>{{end}}</select></label>
+ <label>Tình trạng<select name="tt"><option value="">Tất cả</option>{{range .TinhTrang}}<option{{if eq2 . $.TT}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+ <button class="b p">Tìm</button>
+ {{if or .Q .PB .TT}}<a class="b s" href="/thiet-bi">Xóa lọc</a>{{end}}
+</form>
+{{if .CanEdit}}
+<div class="cols c2">
+ <details class="pane drawer">
+  <summary>Thêm thiết bị <span class="muted small">sp_ThemThietBi</span></summary>
+  <form class="form" method="post" action="/thiet-bi/them">
+   <div class="grid3">
+    <label>Mã TB<input name="MaTB" placeholder="TB021"></label>
+    <label class="span2">Tên thiết bị<input name="TenTB"></label>
+    <label>Serial<input name="SoSerial"></label>
+    <label>Loại<select name="MaLoai">{{range .DSLoai.Rows}}<option value="{{.MaLoai}}">{{.MaLoai}} · {{.TenLoai}}</option>{{end}}</select></label>
+    <label>Phòng ban<select name="MaPB">{{range .DSPB.Rows}}<option value="{{.MaPB}}">{{.MaPB}} · {{.TenPB}}</option>{{end}}</select></label>
+    <label>Ngày mua<input type="date" name="NgayMua"></label>
+    <label>Hạn bảo hành<input type="date" name="HanBaoHanh"></label>
+    <label>Giá trị (đ)<input name="GiaTri" inputmode="numeric" placeholder="23500000"></label>
+   </div>
+   <div class="fa"><button class="b p">Lưu thiết bị</button></div>
+  </form>
+ </details>
+ <details class="pane drawer">
+  <summary>Điều chuyển phòng ban <span class="muted small">sp_DieuChuyenThietBi</span></summary>
+  <form class="form" method="post" action="/thiet-bi/dieu-chuyen">
+   <div class="grid2">
+    <label>Mã thiết bị<input name="MaTB" placeholder="TB010"></label>
+    <label>Phòng ban mới<select name="MaPBMoi">{{range .DSPB.Rows}}<option value="{{.MaPB}}">{{.MaPB}} · {{.TenPB}}</option>{{end}}</select></label>
+   </div>
+   <div class="fa"><button class="b p">Điều chuyển</button><span class="muted small">Thiết bị đang sử dụng hoặc đã thanh lý sẽ bị chặn.</span></div>
+  </form>
+ </details>
+</div>
+{{end}}
+<section class="pane">
+ <div class="ph"><h2>Danh sách thiết bị</h2><span class="muted small">{{if .DS}}{{len .DS.Rows}} thiết bị · {{end}}“Còn lại” tính bằng fn_GiaTriConLai (khấu hao đều 5 năm)</span></div>
+ <div class="scroll"><table class="t"><thead><tr><th>Mã</th><th>Thiết bị</th><th>Loại</th><th>Phòng ban</th><th>Ngày mua</th><th class="num">Giá trị</th><th class="num">Còn lại</th><th>Tình trạng</th><th>Người giữ</th>{{if .CanEdit}}<th></th>{{end}}</tr></thead><tbody>
+ {{range .DS.Rows}}<tr><td>{{.MaTB}}</td><td class="strong">{{.TenTB}}</td><td>{{.TenLoai}}</td><td>{{.TenPB}}</td><td class="nw">{{cell "NgayMua" .NgayMua}}</td><td class="num">{{money .GiaTri}}</td><td class="num">{{money .GiaTriConLai}}</td><td>{{badge .TinhTrang}}</td><td>{{.NguoiDangGiu}}</td>{{if $.CanEdit}}<td class="act"><a class="b s sm" href="/thiet-bi/lich-su?ma={{.MaTB}}">Lịch sử</a><a class="b s sm" href="/bao-tri?tb={{.MaTB}}">Bảo trì</a></td>{{end}}</tr>{{else}}<tr><td colspan="10" class="empty">Không tìm thấy thiết bị</td></tr>{{end}}
+ </tbody></table></div>
+</section>
+{{end}}
+
+{{define "lichsu"}}
+<div><a class="b s" href="/thiet-bi?q={{.Ma}}">← Về danh sách thiết bị</a></div>
+<section class="pane"><div class="ph"><h2>Lịch sử thiết bị {{.Ma}}</h2><span class="muted small">sp_LichSuThietBi('{{.Ma}}')</span></div>{{template "table" .DS}}</section>
+{{end}}
+
+{{/* ================= CẤP PHÁT – THU HỒI ================= */}}
+{{define "capphat"}}
+<div class="cols c12">
+ <div class="stack sticky">
+  <details class="pane drawer" open>
+   <summary>Lập phiếu cấp phát</summary>
+   <form class="form" method="post" action="/cap-phat/tao">
+    <label>Thiết bị (chỉ Sẵn sàng)<select name="MaTB"><option value="">— chọn —</option>{{range .DSTB.Rows}}<option value="{{.MaTB}}">{{.MaTB}} · {{.TenTB}}</option>{{end}}</select></label>
+    <label class="alt">hoặc nhập mã<input name="MaTBTay" placeholder="VD: TB011 để thử trường hợp bị chặn"></label>
+    <label>Nhân viên nhận (chỉ Đang làm)<select name="MaNV"><option value="">— chọn —</option>{{range .DSNV.Rows}}<option value="{{.MaNV}}">{{.MaNV}} · {{.HoTen}}</option>{{end}}</select></label>
+    <label class="alt">hoặc nhập mã<input name="MaNVTay" placeholder="VD: NV017"></label>
+    <div class="grid2">
+     <label>Người cấp<input value="{{.S.MaNV}} · {{.S.HoTen}}" readonly></label>
+     <label>Ghi chú<input name="GhiChu"></label>
+    </div>
+    <div class="fa"><button class="b p">Cấp phát</button></div>
+   </form>
+  </details>
+  <details class="pane drawer">
+   <summary>Thu hồi theo mã thiết bị</summary>
+   <form class="form" method="post" action="/cap-phat/thu-hoi">
+    <label>Mã thiết bị<input name="MaTB" placeholder="TB021"></label>
+    <label>Tình trạng khi thu hồi<select name="TinhTrang"><option>Tốt</option><option>Hỏng</option></select></label>
+    <label>Ghi chú<input name="GhiChu"></label>
+    <div class="fa"><button class="b p">Thu hồi</button></div>
+   </form>
+  </details>
+  <details class="pane drawer">
+   <summary>Thu hồi của nhân viên nghỉ việc</summary>
+   <form class="form" method="post" action="/cap-phat/nghi-viec" onsubmit="return confirm('Thu hồi toàn bộ thiết bị của nhân viên đã nghỉ việc?')">
+    <p class="muted small">Chạy sp_ThuHoiTheoNhanVienNghiViec (cursor): thu hồi mọi phiếu còn hiệu lực của nhân viên có trạng thái Nghỉ việc.</p>
+    <div class="fa"><button class="b w">Thu hồi NV nghỉ việc</button></div>
+   </form>
+  </details>
+ </div>
+ <section class="pane">
+  <div class="ph"><h2>Thiết bị đang cấp phát</h2><span class="muted small">{{if .DS}}{{len .DS.Rows}} phiếu còn hiệu lực{{end}}</span></div>
+  <div class="scroll"><table class="t"><thead><tr><th>Phiếu</th><th>Thiết bị</th><th>Nhân viên</th><th>Ngày cấp</th><th class="num">Số ngày</th><th>Thu hồi</th></tr></thead><tbody>
+  {{range .DS.Rows}}<tr><td>{{.MaPhieu}}</td><td><span class="muted">{{.MaTB}}</span> {{.TenTB}}</td><td>{{.HoTen}}</td><td class="nw">{{cell "NgayCap" .NgayCap}}</td><td class="num">{{.SoNgaySuDung}}</td>
+  <td class="act"><form class="inline" method="post" action="/cap-phat/thu-hoi" onsubmit="return confirm('Thu hồi {{.MaTB}}?')"><input type="hidden" name="MaTB" value="{{.MaTB}}"><select name="TinhTrang" aria-label="Tình trạng khi thu hồi"><option>Tốt</option><option>Hỏng</option></select><button class="b s sm">Thu hồi</button></form></td></tr>{{else}}<tr><td colspan="6" class="empty">Không có phiếu đang hiệu lực</td></tr>{{end}}
+  </tbody></table></div>
+ </section>
+</div>
+{{end}}
+
+{{/* ================= BẢO TRÌ ================= */}}
+{{define "baotri"}}
+<div class="cols c12">
+ <div class="stack sticky">
+  <details class="pane drawer" open>
+   <summary>Đưa thiết bị đi bảo trì</summary>
+   <form class="form" method="post" action="/bao-tri/ghi-nhan">
+    <label>Thiết bị<select name="MaTB"><option value="">— chọn —</option>{{range .DSTB.Rows}}<option value="{{.MaTB}}"{{if eq2 .MaTB $.TB}} selected{{end}}>{{.MaTB}} · {{.TenTB}} ({{.TinhTrang}})</option>{{end}}</select></label>
+    <label class="alt">hoặc nhập mã<input name="MaTBTay"></label>
+    <label>Nội dung<input name="NoiDung" placeholder="Máy chiếu bị mờ"></label>
+    <label>Đơn vị sửa<input name="DonVi" placeholder="Epson Việt Nam"></label>
+    <div class="fa"><button class="b p">Ghi nhận</button></div>
+   </form>
+  </details>
+  <details class="pane drawer">
+   <summary>Hoàn tất theo mã bảo trì</summary>
+   <form class="form" method="post" action="/bao-tri/hoan-tat">
+    <div class="grid2">
+     <label>Mã bảo trì<input name="MaBT" placeholder="BT013"></label>
+     <label>Chi phí (đ)<input name="ChiPhi" inputmode="numeric" value="0"></label>
+    </div>
+    <div class="fa"><button class="b p">Hoàn tất</button></div>
+   </form>
+  </details>
+ </div>
+ <div class="stack">
+  <section class="pane">
+   <div class="ph"><h2>Đang thực hiện</h2><span class="muted small">{{if .DangLam}}{{len .DangLam.Rows}} phiếu{{end}}</span></div>
+   <div class="scroll"><table class="t"><thead><tr><th>Mã</th><th>Thiết bị</th><th>Bắt đầu</th><th>Nội dung</th><th>Chi phí &amp; hoàn tất</th></tr></thead><tbody>
+   {{range .DangLam.Rows}}<tr><td>{{.MaBT}}</td><td><span class="muted">{{.MaTB}}</span> {{.TenTB}}</td><td class="nw">{{cell "NgayBatDau" .NgayBatDau}}</td><td class="wrap">{{.NoiDung}}</td>
+   <td class="act"><form class="inline" method="post" action="/bao-tri/hoan-tat"><input type="hidden" name="MaBT" value="{{.MaBT}}"><input name="ChiPhi" class="short" inputmode="numeric" value="0" aria-label="Chi phí"><button class="b p sm">Hoàn tất</button></form></td></tr>{{else}}<tr><td colspan="5" class="empty">Không có phiếu đang thực hiện</td></tr>{{end}}
+   </tbody></table></div>
+  </section>
+  <section class="pane"><div class="ph"><h2>Đã hoàn thành gần đây</h2></div>{{template "table" .DaXong}}</section>
+ </div>
+</div>
+{{end}}
+
+{{/* ================= NHẬT KÝ ================= */}}
+{{define "nhatky"}}
+<form class="filters" method="get" action="/nhat-ky">
+ <label>Mã thiết bị<input name="ma" value="{{.Ma}}" placeholder="Để trống = tất cả"></label>
+ <button class="b p">Lọc</button>
+ {{if .Ma}}<a class="b s" href="/nhat-ky">Xóa lọc</a>{{end}}
+</form>
+<section class="pane"><div class="ph"><h2>Nhật ký thay đổi</h2><span class="muted small">Do trigger trg_ThietBi_AU tự ghi khi tình trạng hoặc phòng ban thay đổi</span></div>{{template "table" .DS}}</section>
+{{end}}
+
+{{/* ================= BÁO CÁO ================= */}}
+{{define "baocao"}}
+{{with .KPI}}<div class="kpis">
+ <div class="kpi"><span>Tổng thiết bị</span><b>{{.Tong}}</b></div>
+ <div class="kpi k-dsd"><span>Đang sử dụng</span><b>{{.DSD}}</b></div>
+ <div class="kpi k-ss"><span>Sẵn sàng</span><b>{{.SS}}</b></div>
+ <div class="kpi k-xl"><span>Bảo trì / hỏng</span><b>{{.XL}}</b></div>
+</div>{{end}}
+<nav class="tabs">{{range .Reports}}<a class="tab{{if eq2 .Key $.Tab.Key}} on{{end}}" href="/bao-cao?tab={{.Key}}">{{.Name}}</a>{{end}}
+ <a class="b s" href="/bao-cao/csv?tab={{.Tab.Key}}">Xuất CSV</a></nav>
+<div class="cols{{if .Bars}} c12r{{end}}">
+ {{if .Bars}}<section class="pane"><div class="ph"><h2>{{.BarTitle}}</h2></div>
+  {{range .Bars}}<div class="hbar"><span>{{.Label}}</span><div class="track"><i style="width:{{printf "%.1f" .Pct}}%"></i></div><b>{{.Value}}</b></div>{{end}}
+ </section>{{end}}
+ <section class="pane"><div class="ph"><h2>{{.Tab.Name}}</h2></div>{{template "table" .DS}}</section>
+</div>
+{{end}}
+
+{{/* ================= THIẾT BỊ CỦA TÔI ================= */}}
+{{define "cuatoi"}}
+<div class="kpis k2">
+ <div class="kpi"><span>Đang giữ</span><b>{{.SoTB}}</b></div>
+ <div class="kpi"><span>Lâu nhất</span><b>{{.MaxDays}} ngày</b></div>
+</div>
+<section class="pane"><div class="ph"><h2>Thiết bị tôi đang giữ</h2><span class="muted small">Chỉ xem. Muốn trả hoặc báo hỏng: liên hệ phòng Công nghệ thông tin.</span></div>{{template "table" .DS}}</section>
+{{end}}

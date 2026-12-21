@@ -1,0 +1,14 @@
+{
+  "listen": "127.0.0.1:8080",
+  "host": "127.0.0.1",
+  "port": 3306,
+  "database": "QLThietBi",
+  "login": { "user": "u_dangnhap", "password": "DangNhap@123" },
+  "roles": {
+    "Admin":         { "user": "u_admin",       "password": "Admin@123" },
+    "QuanLyThietBi": { "user": "u_quanly",      "password": "QuanLy@123" },
+    "TruongPhong":   { "user": "u_truongphong", "password": "TruongPhong@123" },
+    "NhanVien":      { "user": "u_nhanvien",    "password": "NhanVien@123" }
+  },
+  "root_fallback": { "user": "", "password": "" }
+}
