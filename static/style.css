@@ -110,7 +110,7 @@ body.login{min-height:100vh;display:flex;align-items:center;justify-content:cent
 .lcard .small{border-top:1px solid var(--line2);padding-top:12px}
 
 @media(max-width:1000px){.cols.c2,.cols.c12{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:760px){.app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.brand-sub{display:none}.who{margin:0;border:0}.kpis{grid-template-columns:1fr}.main{padding:16px}}
+
 
 /* ---------- SQL console (khung dưới đáy) ---------- */
 .side{height:calc(100vh - var(--sqlch,0px))}
@@ -184,3 +184,64 @@ section.pane > details.drawer{margin-top:16px;padding-top:14px;border-top:1px so
 .grid2 > label,.grid3 > label,.form label{min-width:0}
 .form input,.form select{width:100%}
 .inline input.short{width:110px}.inline select{width:auto}
+
+/* ---------- điện thoại (≤ 760px) ---------- */
+.mbar,.scrim{display:none}
+@media(max-width:760px){
+  body{font-size:15px}
+  .mbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:40;height:52px;padding:0 8px;background:var(--surface);border-bottom:1px solid var(--line)}
+  .menu-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;background:none;border-radius:8px;color:var(--ink);cursor:pointer}
+  .menu-btn:hover,.menu-btn:focus-visible{background:var(--accent-l);outline:none}
+  .menu-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .mbar-title{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .app{display:block}
+  .side{position:fixed;top:0;left:0;bottom:0;z-index:60;width:min(280px,84vw);height:100dvh;transform:translateX(-100%);transition:transform .2s ease-out;box-shadow:none;padding-top:16px}
+  body.menu-open .side{transform:none;box-shadow:0 10px 30px rgba(15,23,42,.25)}
+  body.menu-open{overflow:hidden}
+  .scrim{display:block;position:fixed;inset:0;z-index:55;background:rgba(15,23,42,.4)}
+  .scrim[hidden]{display:none}
+  .mi{min-height:44px}
+  .main{padding:14px 12px 20px;gap:12px}
+  .top{display:none}
+  .pane{padding:14px 12px}
+  .pane.drawer{padding:12px}
+  .cols,.cols.c2,.cols.c12,.cols.c21,.cols.c12r{grid-template-columns:1fr}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .span2{grid-column:auto}
+  .sticky{position:static}
+  .filters{flex-direction:column;align-items:stretch;padding:12px}
+  .filters label{min-width:0}
+  .filters .b{width:100%}
+  input,select{height:44px;font-size:16px}
+  .b{height:44px;padding:0 16px}
+  .b.sm{height:36px;padding:0 12px}
+  .inline select,.inline input{height:36px;font-size:15px}
+  .form > .fa .b.p{flex:1}
+  .kpis{grid-template-columns:1fr 1fr;gap:10px}.kpis.k2{grid-template-columns:1fr 1fr}
+  .kpi{padding:10px 12px}.kpi b{font-size:22px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{white-space:nowrap;padding:12px}
+  .tabs .b{margin:0 0 6px 8px;flex:none}
+  .hbar{grid-template-columns:96px 1fr 64px;gap:8px}
+  .ph{margin-bottom:8px}
+  /* bảng: cuộn ngang trong khung, cột đầu dính trái để không lạc dòng */
+  .scroll{margin:0 -12px;padding:0 12px;-webkit-overflow-scrolling:touch}
+  .t{font-size:14px}
+  .t th,.t td{padding:10px 8px}
+  .t td{min-width:0;white-space:nowrap}
+  .t td.wrap{white-space:normal}
+  .t td:first-child,.t th:first-child{position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 var(--line2)}
+  .t th:first-child{background:#FAFBFC}
+  .t td.wrap{min-width:160px}
+  .lcard{width:calc(100vw - 32px);padding:24px 20px}
+  /* SQL console gọn lại */
+  .sqlc-legend,.sqlc-filter{display:none}
+  .sqlc-bar{gap:10px;padding:4px 12px;flex-wrap:nowrap}
+  .sqlc-count{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .sqlc-toggle{min-height:36px}
+  .sqlc-toggle,.sqlc-clear{white-space:nowrap;flex:none}
+  .sqlc-bar form{flex:none}
+  .filters .grow{flex:none}
+  details.drawer > summary .muted{display:none}
+}

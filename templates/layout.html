@@ -8,8 +8,13 @@
 </head>
 <body>
 <a class="skip" href="#noidung">Bỏ qua menu</a>
+<header class="mbar">
+  <button type="button" class="menu-btn" aria-label="Mở menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <span class="mbar-title">{{.Title}}</span>
+</header>
+<div class="scrim" hidden></div>
 <div class="app">
-  <aside class="side">
+  <aside class="side" id="menu">
     <div class="brand">Quản Lý Thiết Bị</div>
     <div class="brand-sub">Quản lý thiết bị phòng ban</div>
     {{range .Menu}}<a class="mi{{if eq2 $.Active .Path}} on{{end}}" href="{{.Path}}"{{if eq2 $.Active .Path}} aria-current="page"{{end}}>{{template "ico" .Path}}<span>{{.Name}}</span></a>{{end}}
@@ -32,6 +37,19 @@
   </main>
 </div>
 {{template "sqlconsole" .SQLLog}}
+<script>
+(function () { // menu bật/tắt trên điện thoại
+  var b = document.querySelector('.menu-btn'), side = document.getElementById('menu'), scrim = document.querySelector('.scrim');
+  function set(open) {
+    document.body.classList.toggle('menu-open', open);
+    b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    scrim.hidden = !open;
+  }
+  b.addEventListener('click', function () { set(!document.body.classList.contains('menu-open')); });
+  scrim.addEventListener('click', function () { set(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+})();
+</script>
 </body>
 </html>{{end}}
 
