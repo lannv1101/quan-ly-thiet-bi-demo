@@ -15,7 +15,12 @@ import (
 // Tạo file .sql tương đương `mysqldump --routines --triggers` nhưng không cần cài mysqldump
 // (image trên Render không có). File tạo ra chạy được bằng lệnh mysql hoặc Workbench.
 
-var reDefiner = regexp.MustCompile("DEFINER=`[^`]*`@`[^`]*` ")
+// MySQL trên cloud (Aiven) bật sql_mode ANSI: tên in bằng dấu " thay vì dấu `.
+var reDefiner = regexp.MustCompile("DEFINER=(`[^`]*`@`[^`]*`|\"[^\"]*\"@\"[^\"]*\") ")
+
+// standardMode đặt sql_mode mặc định của MySQL 8 cho kết nối backup / restore, để file tạo trên cloud
+// nạp được vào MySQL cài ở máy.
+const standardMode = "SET SESSION sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'"
 
 var sqlEscaper = strings.NewReplacer(`\`, `\\`, `'`, `\'`, "\n", `\n`, "\r", `\r`, "\x00", `\0`, "\x1a", `\Z`)
 
@@ -60,6 +65,13 @@ func column1(ctx context.Context, c *sql.Conn, q string) ([]string, error) {
 	return out, err
 }
 
+// cleanCreate bỏ DEFINER và đổi "tên" thành `tên`: procedure / function luôn in theo sql_mode lúc được tạo,
+// không theo sql_mode của kết nối hiện tại.
+func cleanCreate(ddl, name string) string {
+	ddl = reDefiner.ReplaceAllString(ddl, "")
+	return strings.Replace(ddl, ` "`+name+`"`, " `"+name+"`", 1)
+}
+
 // showCreate lấy câu lệnh tạo đối tượng, bỏ DEFINER để user khác restore được.
 func showCreate(ctx context.Context, c *sql.Conn, kind, name, col string) (string, error) {
 	cols, rows, err := connTable(ctx, c, "SHOW CREATE "+kind+" `"+name+"`")
@@ -68,7 +80,7 @@ func showCreate(ctx context.Context, c *sql.Conn, kind, name, col string) (strin
 	}
 	for i, cn := range cols {
 		if cn == col && len(rows) > 0 && rows[0][i].Valid {
-			return reDefiner.ReplaceAllString(rows[0][i].String, ""), nil
+			return cleanCreate(rows[0][i].String, name), nil
 		}
 	}
 	return "", fmt.Errorf("không đọc được nội dung %s %s", strings.ToLower(kind), name)
@@ -84,8 +96,10 @@ const (
 
 // dumpDB xuất toàn bộ CSDL: bảng, dữ liệu, function, procedure, view, trigger.
 func dumpDB(ctx context.Context, c *sql.Conn, dbName string) (string, error) {
-	if _, err := c.ExecContext(ctx, "START TRANSACTION WITH CONSISTENT SNAPSHOT"); err != nil {
-		return "", err
+	for _, s := range []string{standardMode, "START TRANSACTION WITH CONSISTENT SNAPSHOT"} {
+		if _, err := c.ExecContext(ctx, s); err != nil {
+			return "", err
+		}
 	}
 	defer c.ExecContext(ctx, "ROLLBACK")
 	var b strings.Builder
@@ -200,7 +214,7 @@ func (a *App) testRestore(ctx context.Context) (res *RestoreResult, err error) {
 	defer dst.Close()
 	drop := "DROP DATABASE IF EXISTS `" + name + "`"
 	defer dst.ExecContext(context.Background(), drop)
-	setup := []string{drop, "CREATE DATABASE `" + name + "`", "USE `" + name + "`"}
+	setup := []string{standardMode, drop, "CREATE DATABASE `" + name + "`", "USE `" + name + "`"}
 	for _, s := range append(setup, splitSQL(script)...) {
 		if _, err := dst.ExecContext(ctx, s); err != nil {
 			return nil, fmt.Errorf("restore: %w", err)
