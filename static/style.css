@@ -245,3 +245,10 @@ section.pane > details.drawer{margin-top:16px;padding-top:14px;border-top:1px so
   .filters .grow{flex:none}
   details.drawer > summary .muted{display:none}
 }
+
+/* ---------- an toàn thông tin ---------- */
+.b[disabled]{opacity:.5;cursor:not-allowed}
+.pane > .alert{margin-bottom:12px}.pane > .fa,.pane > .scroll + .form{margin-top:12px}
+.t.quyen td{min-width:0}.t.quyen td.wrap{min-width:130px;overflow-wrap:anywhere}
+.t code{font:12.5px/1.5 Menlo,Consolas,monospace}
+input[type=file]{padding:6px 10px;height:auto}

@@ -29,6 +29,7 @@ type Config struct {
 	Roles        map[string]Account `json:"roles"`
 	RootFallback Account            `json:"root_fallback"`
 	TLS          string             `json:"-"`
+	Admin        Account            `json:"-"` // user quản trị, chỉ dùng để nạp dữ liệu và backup / restore
 }
 
 //go:embed config.json
@@ -66,8 +67,14 @@ func (c *Config) dsn(a Account) string {
 	if c.RootFallback.User != "" {
 		a = c.RootFallback
 	}
-	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&interpolateParams=true&timeout=5s",
-		a.User, a.Password, c.Host, c.Port, c.Database)
+	return c.rawDSN(a, c.Database) + "&interpolateParams=true"
+}
+
+// rawDSN: đúng tài khoản truyền vào, không thay bằng root_fallback.
+// time_zone +07:00: máy chủ MySQL trên cloud chạy giờ UTC, nếu không đặt thì CURDATE() và nhật ký chậm 7 giờ.
+func (c *Config) rawDSN(a Account, dbName string) string {
+	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&timeout=15s&time_zone=%%27%%2B07%%3A00%%27",
+		a.User, a.Password, c.Host, c.Port, dbName)
 	if c.TLS != "" {
 		dsn += "&tls=" + c.TLS
 	}
@@ -187,6 +194,21 @@ func nullIfEmpty(s string) any {
 }
 
 var reMySQLErr = regexp.MustCompile(`^Error (\d+)(?: \([0-9A-Z]+\))?: (.*)$`)
+var reFKCol = regexp.MustCompile("FOREIGN KEY \\(`(\\w+)`\\)")
+var reErrCol = regexp.MustCompile(`column '(?:p_)?(\w+)'`)
+var reDupVal = regexp.MustCompile(`Duplicate entry '(.*)' for key`)
+
+// errName lấy tên trường (hoặc giá trị) trong thông báo gốc của MySQL và đổi sang nhãn tiếng Việt.
+func errName(re *regexp.Regexp, text string) string {
+	m := re.FindStringSubmatch(text)
+	if m == nil {
+		return "dữ liệu nhập"
+	}
+	if l, ok := labels[m[1]]; ok {
+		return l
+	}
+	return m[1]
+}
 
 // friendlyError lấy nguyên văn MESSAGE_TEXT của SIGNAL; đổi vài lỗi hệ thống sang tiếng Việt.
 func friendlyError(err error) string {
@@ -203,15 +225,17 @@ func friendlyError(err error) string {
 	case "1644": // SIGNAL SQLSTATE '45000'
 		return text
 	case "1062":
-		return "Dữ liệu bị trùng (mã hoặc tên đã tồn tại): " + text
+		return "Dữ liệu bị trùng: “" + errName(reDupVal, text) + "” đã tồn tại"
 	case "3819":
 		return "Vi phạm ràng buộc CHECK: " + text
 	case "1452":
-		return "Mã tham chiếu không tồn tại (khóa ngoại): " + text
+		return errName(reFKCol, text) + " không tồn tại trong hệ thống (khóa ngoại)"
+	case "1406":
+		return "Giá trị nhập quá dài ở ô “" + errName(reErrCol, text) + "”"
 	case "1142", "1370":
 		return "Vai trò hiện tại không có quyền thực hiện thao tác này (lỗi " + code + ")"
 	case "1265", "1366":
-		return "Giá trị nhập không hợp lệ: " + text
+		return "Giá trị nhập không hợp lệ ở ô “" + errName(reErrCol, text) + "”"
 	}
 	return "Lỗi " + code + ": " + text
 }

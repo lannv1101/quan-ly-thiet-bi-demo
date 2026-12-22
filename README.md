@@ -27,7 +27,7 @@ Tài khoản đăng nhập (mật khẩu `123456`):
 
 | Tài khoản | Vai trò | Màn hình |
 |---|---|---|
-| admin | Admin | Tất cả 8 màn hình |
+| admin | Admin | Tất cả 9 màn hình |
 | ql.khoa, ql.nhi | Quản lý thiết bị | Loại TB, Thiết bị, Cấp phát – thu hồi, Bảo trì, Nhật ký, Báo cáo, Của tôi |
 | tp.binh, tp.dung, tp.giang | Trưởng phòng | Thiết bị (chỉ xem), Báo cáo, Của tôi |
 | nv.cuong, nv.hai, nv.huong | Nhân viên | Thiết bị của tôi |
@@ -47,7 +47,7 @@ Tài khoản đăng nhập (mật khẩu `123456`):
 - Màn hình đăng nhập dùng user `u_dangnhap` – chỉ có quyền `EXECUTE` trên `sp_DangNhap`.
 - Đăng nhập xong, mọi thao tác dùng user MySQL của vai trò (`u_admin`, `u_quanly`, `u_truongphong`, `u_nhanvien`).
   Vì vậy thao tác vượt quyền bị chính MySQL từ chối, không chỉ bị ẩn trên giao diện.
-- Thông tin kết nối nằm trong `config.json`.
+- Thông tin kết nối nằm trong `config.json`. Trên Render, app tự tạo 5 user `u_*` với mật khẩu suy ra từ `DB_PASSWORD`, không dùng mật khẩu trong `config.json`.
 
 ## Bảng màn hình ↔ SQL
 
@@ -61,6 +61,7 @@ Tài khoản đăng nhập (mật khẩu `123456`):
 | Bảo trì | /bao-tri | `sp_GhiNhanBaoTri`, `sp_HoanTatBaoTri` |
 | Nhật ký | /nhat-ky | `SELECT NHATKY_THIETBI` (do trigger ghi) |
 | Báo cáo | /bao-cao | 5 view `vw_BC_*`, `sp_KiemKeTheoPhongBan` (cursor), xuất CSV |
+| An toàn thông tin (Admin) | /an-toan | Thử quyền bằng `u_truongphong`, `u_quanly`; backup, kiểm tra restore; import CSV vào `THIETBI` |
 | Thiết bị của tôi | /cua-toi | `vw_BC_DangCapPhat WHERE MaNV = ?` |
 
 ## Gặp lỗi
@@ -78,6 +79,9 @@ Tài khoản đăng nhập (mật khẩu `123456`):
 main.go       khởi động, định tuyến, phiên đăng nhập, menu theo vai trò
 db.go         đọc config, mở kết nối theo vai trò, chạy truy vấn, dịch lỗi MySQL
 handlers.go   xử lý từng màn hình
+antoan.go     màn hình An toàn thông tin (thử quyền, import CSV)
+backup.go     tạo file backup .sql, kiểm tra restore trên CSDL phụ
+cloud.go      chạy trên Render + Aiven: biến môi trường, tạo user theo vai trò, cập nhật procedure
 templates/    giao diện HTML (html/template)
 static/       style.css
 config.json   thông tin kết nối MySQL

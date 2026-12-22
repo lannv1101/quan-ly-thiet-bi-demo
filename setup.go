@@ -72,7 +72,7 @@ func interactiveSetup(cfg *Config) {
 		admin.User = ask("User quản trị", "root")
 		admin.Password = ask("Mật khẩu (bỏ trống nếu không có)", "")
 		cfg.Database = ask("Tên CSDL", cfg.Database)
-		dsn = fmt.Sprintf("%s:%s@tcp(%s:%d)/?charset=utf8mb4&timeout=5s", admin.User, admin.Password, cfg.Host, cfg.Port)
+		dsn = cfg.rawDSN(admin, "")
 		db, err = sql.Open("mysql", dsn)
 		if err == nil {
 			err = db.Ping()
@@ -102,6 +102,7 @@ func interactiveSetup(cfg *Config) {
 	}
 	db.Close()
 
+	cfg.Admin = admin
 	// Thử user đăng nhập riêng (u_dangnhap). Một số máy cấu hình skip_name_resolve nên user
 	// '...'@'localhost' không vào được qua TCP → khi đó dùng tạm user quản trị cho mọi vai trò.
 	cfg.RootFallback = Account{}
@@ -178,16 +179,25 @@ func splitSQL(script string) []string {
 
 var reDBName = regexp.MustCompile(`\bQLThietBi\b`)
 
-// seedLenient: bỏ qua lỗi ở các lệnh tạo USER/ROLE/GRANT (dịch vụ MySQL trên cloud có thể không cho phép).
-var seedLenient bool
+// seedScript: file SQL nhúng sẵn, đổi tên CSDL nếu cấu hình dùng tên khác.
+func seedScript(dbName string) string {
+	if dbName == "QLThietBi" {
+		return seedSQL
+	}
+	return reDBName.ReplaceAllString(seedSQL, dbName)
+}
+
+// skipPriv: bỏ qua các lệnh USER/ROLE/GRANT khi nạp (bản cloud tạo riêng trong setupRoleUsers).
+var skipPriv bool
 var rePriv = regexp.MustCompile(`(?is)^\s*(DROP\s+(USER|ROLE)|CREATE\s+(USER|ROLE)|GRANT|REVOKE|SET\s+DEFAULT\s+ROLE)\b`)
 
 func runSeed(db *sql.DB, dbName string) error {
-	script := seedSQL
-	if dbName != "QLThietBi" {
-		script = reDBName.ReplaceAllString(script, dbName)
+	var stmts []string
+	for _, s := range splitSQL(seedScript(dbName)) {
+		if !skipPriv || !rePriv.MatchString(s) {
+			stmts = append(stmts, s)
+		}
 	}
-	stmts := splitSQL(script)
 	ctx := context.Background()
 	conn, err := db.Conn(ctx) // một kết nối duy nhất để lệnh USE có hiệu lực cho các câu sau
 	if err != nil {
@@ -198,10 +208,6 @@ func runSeed(db *sql.DB, dbName string) error {
 	fmt.Printf("\nĐang nạp CSDL %s (%d câu lệnh)...\n", dbName, len(stmts))
 	for i, s := range stmts {
 		if _, err := conn.ExecContext(ctx, s); err != nil {
-			if seedLenient && rePriv.MatchString(s) {
-				fmt.Printf("  (bỏ qua câu %d: %v)\n", i+1, err)
-				continue
-			}
 			first := s
 			if len(first) > 160 {
 				first = first[:160] + "…"
@@ -214,7 +220,7 @@ func runSeed(db *sql.DB, dbName string) error {
 	}
 	var tb, pcp int
 	conn.QueryRowContext(ctx, "SELECT (SELECT COUNT(*) FROM THIETBI), (SELECT COUNT(*) FROM PHIEUCAPPHAT)").Scan(&tb, &pcp)
-	fmt.Printf("✔ Nạp xong trong %.1f giây: %d thiết bị, %d phiếu cấp phát, đủ 8 trigger, 4 function, 11 procedure, 5 view, 4 role.\n",
+	fmt.Printf("✔ Nạp xong trong %.1f giây: %d thiết bị, %d phiếu cấp phát, đủ 8 trigger, 4 function, 11 procedure, 5 view.\n",
 		time.Since(start).Seconds(), tb, pcp)
 	return nil
 }

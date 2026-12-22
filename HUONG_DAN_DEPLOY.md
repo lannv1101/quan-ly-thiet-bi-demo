@@ -1,6 +1,6 @@
 # Deploy miễn phí: Aiven (MySQL) + Render (web)
 
-Mã nguồn đã có trên GitHub (repo riêng tư): `lannv1101/quan-ly-thiet-bi-demo`.
+Mã nguồn đã có trên GitHub: `lannv1101/quan-ly-thiet-bi-demo`.
 App tự đọc cấu hình từ biến môi trường và **tự nạp `sql/QLThietBi_full.sql` lần chạy đầu**, nên không cần mở Workbench.
 
 ## Phần 1. Tạo MySQL miễn phí trên Aiven (khoảng 5 phút)
@@ -28,6 +28,10 @@ App tự đọc cấu hình từ biến môi trường và **tự nạp `sql/QLT
 ## Lưu ý
 
 - Gói free của Render **ngủ sau khoảng 15 phút không ai truy cập**; người mở đầu tiên phải chờ khoảng 1 phút.
-- Trên Aiven, app dùng user `avnadmin` cho mọi vai trò (Aiven có thể không cho tạo các user `u_admin`, `u_quanly`…). Phân quyền theo vai trò **trong app** vẫn đúng; chỉ có SQL console hiện user `avnadmin` thay vì `u_admin`, `u_quanly`. Khi cần demo phần ROLE/GRANT của MySQL, dùng bản chạy trên máy.
+- **User theo vai trò:** mỗi lần khởi động, app dùng `avnadmin` để tạo (nếu chưa có) 5 user `u_admin`, `u_quanly`, `u_truongphong`, `u_nhanvien`, `u_dangnhap`, rồi chạy bằng các user này. Mật khẩu được suy ra từ `DB_PASSWORD`, không cần nhập thêm biến nào. Xem **Logs**:
+  - `Mỗi vai trò đang dùng user MySQL riêng.` → phân quyền MySQL đang có hiệu lực.
+  - `Không gán được ROLE ...` → `avnadmin` thiếu quyền `ROLE_ADMIN`; app cấp quyền trực tiếp cho từng user, kết quả phân quyền như nhau.
+  - `App dùng avnadmin cho mọi vai trò` → không tạo được user; phân quyền chỉ còn ở giao diện.
+- **Cập nhật procedure / function:** khi file SQL có thay đổi, chỉ cần deploy lại, app tự tạo lại phần khác biệt và giữ nguyên dữ liệu. Thay đổi về bảng, trigger, view hoặc quyền thì cần nạp lại từ đầu như dưới đây.
 - Muốn đưa dữ liệu về ban đầu: trên Render thêm biến `DB_SEED` = `1`, bấm **Manual Deploy → Deploy latest commit**, chờ xong thì **xóa** biến `DB_SEED` (nếu không, mỗi lần khởi động sẽ nạp lại).
 - Nếu log báo lỗi có chữ `SUPER privilege` hoặc `binary logging` khi tạo function/trigger: chụp log gửi lại để xử lý.

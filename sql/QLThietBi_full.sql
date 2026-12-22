@@ -438,7 +438,7 @@ BEGIN
     SELECT 'Hoàn tất bảo trì' AS ThongBao;
 END$$
 
--- SP7. Tra cứu thiết bị (tham số NULL = không lọc)
+-- SP7. Tra cứu thiết bị theo tên, loại hoặc mã (tham số NULL = không lọc)
 CREATE PROCEDURE sp_TraCuuThietBi(
     IN p_TuKhoa VARCHAR(100), IN p_MaPB VARCHAR(10), IN p_TinhTrang VARCHAR(20))
 BEGIN
@@ -449,7 +449,8 @@ BEGIN
     JOIN PHONGBAN pb   ON pb.MaPB  = tb.MaPB
     LEFT JOIN PHIEUCAPPHAT p ON p.MaTB = tb.MaTB AND p.NgayThuHoi IS NULL
     LEFT JOIN NHANVIEN nv    ON nv.MaNV = p.MaNV
-    WHERE (p_TuKhoa IS NULL OR tb.TenTB LIKE CONCAT('%', p_TuKhoa, '%') OR tb.MaTB = p_TuKhoa)
+    WHERE (p_TuKhoa IS NULL OR tb.TenTB LIKE CONCAT('%', p_TuKhoa, '%')
+           OR l.TenLoai LIKE CONCAT('%', p_TuKhoa, '%') OR tb.MaTB = p_TuKhoa)
       AND (p_MaPB IS NULL OR tb.MaPB = p_MaPB)
       AND (p_TinhTrang IS NULL OR tb.TinhTrang = p_TinhTrang)
     ORDER BY tb.MaTB;
@@ -541,7 +542,8 @@ BEGIN
 
     DROP TEMPORARY TABLE IF EXISTS tmp_KiemKe;
     CREATE TEMPORARY TABLE tmp_KiemKe (
-        MaPB VARCHAR(10), TenPB VARCHAR(100),
+        MaPB VARCHAR(10) PRIMARY KEY,   -- MySQL trên cloud bật sql_require_primary_key
+        TenPB VARCHAR(100),
         TongThietBi INT, DangSuDung INT, Hong INT,
         TongGiaTri DECIMAL(15,0), GiaTriConLai DECIMAL(15,0)
     );

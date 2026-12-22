@@ -49,6 +49,7 @@ var menu = []MenuItem{
 	{"/bao-tri", "Bảo trì", "AQ"},
 	{"/nhat-ky", "Nhật ký", "AQ"},
 	{"/bao-cao", "Báo cáo", "AQT"},
+	{"/an-toan", "An toàn thông tin", "A"},
 	{"/cua-toi", "Thiết bị của tôi", "AQTN"},
 }
 
@@ -88,25 +89,28 @@ func main() {
 	mux.HandleFunc("/", app.home)
 
 	app.route(mux, "/phong-ban", "A", app.phongBan)
-	app.route(mux, "/phong-ban/luu", "A", app.phongBanLuu)
-	app.route(mux, "/nhan-vien/luu", "A", app.nhanVienLuu)
+	app.routePost(mux, "/phong-ban/luu", "A", app.phongBanLuu)
+	app.routePost(mux, "/nhan-vien/luu", "A", app.nhanVienLuu)
 	app.route(mux, "/loai-tb", "AQ", app.loaiTB)
-	app.route(mux, "/loai-tb/luu", "AQ", app.loaiTBLuu)
+	app.routePost(mux, "/loai-tb/luu", "AQ", app.loaiTBLuu)
 	app.route(mux, "/thiet-bi", "AQT", app.thietBi)
-	app.route(mux, "/thiet-bi/them", "AQ", app.thietBiThem)
-	app.route(mux, "/thiet-bi/dieu-chuyen", "AQ", app.thietBiDieuChuyen)
+	app.routePost(mux, "/thiet-bi/them", "AQ", app.thietBiThem)
+	app.routePost(mux, "/thiet-bi/dieu-chuyen", "AQ", app.thietBiDieuChuyen)
 	app.route(mux, "/thiet-bi/lich-su", "AQ", app.thietBiLichSu)
 	app.route(mux, "/cap-phat", "AQ", app.capPhat)
-	app.route(mux, "/cap-phat/tao", "AQ", app.capPhatTao)
-	app.route(mux, "/cap-phat/thu-hoi", "AQ", app.thuHoi)
-	app.route(mux, "/cap-phat/nghi-viec", "AQ", app.thuHoiNghiViec)
+	app.routePost(mux, "/cap-phat/tao", "AQ", app.capPhatTao)
+	app.routePost(mux, "/cap-phat/thu-hoi", "AQ", app.thuHoi)
+	app.routePost(mux, "/cap-phat/nghi-viec", "AQ", app.thuHoiNghiViec)
 	app.route(mux, "/bao-tri", "AQ", app.baoTri)
-	app.route(mux, "/bao-tri/ghi-nhan", "AQ", app.baoTriGhiNhan)
-	app.route(mux, "/bao-tri/hoan-tat", "AQ", app.baoTriHoanTat)
+	app.routePost(mux, "/bao-tri/ghi-nhan", "AQ", app.baoTriGhiNhan)
+	app.routePost(mux, "/bao-tri/hoan-tat", "AQ", app.baoTriHoanTat)
 	app.route(mux, "/nhat-ky", "AQ", app.nhatKy)
 	app.route(mux, "/bao-cao", "AQT", app.baoCao)
 	app.route(mux, "/bao-cao/csv", "AQT", app.baoCaoCSV)
 	app.route(mux, "/cua-toi", "AQTN", app.cuaToi)
+	app.route(mux, "/an-toan", "A", app.anToan)
+	app.route(mux, "/an-toan/csv-mau", "A", app.csvMau)
+	app.routePost(mux, "/an-toan/backup", "A", app.taiBackup)
 
 	ln, err := net.Listen("tcp", cfg.Listen)
 	if err != nil {
@@ -134,6 +138,18 @@ func (a *App) route(mux *http.ServeMux, path, roles string, h func(http.Response
 		}
 		if !s.can(roles) {
 			http.Error(w, "Vai trò của bạn không được vào màn hình này", http.StatusForbidden)
+			return
+		}
+		h(w, r, s)
+	})
+}
+
+// routePost: route ghi dữ liệu chỉ nhận POST, để mở một đường link không thể sửa dữ liệu.
+func (a *App) routePost(mux *http.ServeMux, path, roles string, h func(http.ResponseWriter, *http.Request, *Session)) {
+	a.route(mux, path, roles, func(w http.ResponseWriter, r *http.Request, s *Session) {
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			http.Error(w, "Thao tác này phải gửi từ biểu mẫu trên trang (POST)", http.StatusMethodNotAllowed)
 			return
 		}
 		h(w, r, s)
