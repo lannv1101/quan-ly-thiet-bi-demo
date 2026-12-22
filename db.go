@@ -194,7 +194,7 @@ func nullIfEmpty(s string) any {
 }
 
 var reMySQLErr = regexp.MustCompile(`^Error (\d+)(?: \([0-9A-Z]+\))?: (.*)$`)
-var reFKCol = regexp.MustCompile("FOREIGN KEY \\(`(\\w+)`\\)")
+var reFKCol = regexp.MustCompile("FOREIGN KEY \\([`\"](\\w+)[`\"]\\)")
 var reErrCol = regexp.MustCompile(`column '(?:p_)?(\w+)'`)
 var reDupVal = regexp.MustCompile(`Duplicate entry '(.*)' for key`)
 

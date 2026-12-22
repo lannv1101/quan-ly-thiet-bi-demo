@@ -49,3 +49,15 @@ func TestReadCSV(t *testing.T) {
 		t.Error("sai cột phải báo lỗi")
 	}
 }
+
+func TestCleanCreate(t *testing.T) {
+	want := "CREATE PROCEDURE `sp_A`(IN p INT) SELECT 1"
+	for _, in := range []string{
+		`CREATE DEFINER="avnadmin"@"%" PROCEDURE "sp_A"(IN p INT) SELECT 1`,
+		"CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_A`(IN p INT) SELECT 1",
+	} {
+		if got := cleanCreate(in, "sp_A"); got != want {
+			t.Errorf("%s\n→ %s", in, got)
+		}
+	}
+}
