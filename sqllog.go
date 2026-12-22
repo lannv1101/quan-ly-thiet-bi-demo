@@ -82,9 +82,15 @@ func (l *SQLLog) HotCount() int {
 	return n
 }
 
-// DB bọc *sql.DB: mọi Query / Exec đều được ghi vào nhật ký SQL của phiên.
+// sqlRunner: *sql.DB hoặc *sql.Tx.
+type sqlRunner interface {
+	Query(query string, args ...any) (*sql.Rows, error)
+	Exec(query string, args ...any) (sql.Result, error)
+}
+
+// DB bọc *sql.DB (hoặc *sql.Tx): mọi Query / Exec đều được ghi vào nhật ký SQL của phiên.
 type DB struct {
-	db   *sql.DB
+	db   sqlRunner
 	user string
 	log  *SQLLog
 }

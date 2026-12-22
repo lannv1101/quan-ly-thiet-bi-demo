@@ -236,6 +236,42 @@
 </div>
 {{end}}
 
+{{/* ================= AN TOÀN THÔNG TIN ================= */}}
+{{define "antoan"}}
+{{if .Fallback}}<div class="alert err">App đang dùng chung user MySQL “{{.Fallback}}” cho mọi vai trò, nên phân quyền MySQL chưa có hiệu lực.</div>{{end}}
+<section class="pane">
+ <div class="ph"><h2>Phân quyền MySQL</h2><span class="muted small">Mỗi câu chạy bằng đúng user MySQL của vai trò. Câu ghi dữ liệu luôn được hoàn tác.</span></div>
+ {{if .Quyen}}<div class="scroll"><table class="t quyen"><thead><tr><th>Case</th><th>Kết quả</th><th>Nội dung</th><th>User MySQL</th><th>Câu lệnh</th><th>Mong đợi</th><th>MySQL trả về</th></tr></thead><tbody>
+ {{range .Quyen}}<tr><td>{{.Ma}}</td><td>{{template "dat" .Dat}}</td><td class="wrap">{{.Ten}}</td><td>{{.User}}</td><td class="wrap"><code>{{.SQL}}</code></td><td class="wrap">{{.MongDoi}}</td><td class="wrap">{{.KetQua}}</td></tr>{{end}}
+ </tbody></table></div>{{end}}
+ <form class="form" method="post" action="/an-toan"><input type="hidden" name="viec" value="phan-quyen"><div class="fa"><button class="b p"{{if .Fallback}} disabled{{end}}>Kiểm tra phân quyền</button></div></form>
+</section>
+<section class="pane">
+ <div class="ph"><h2>Backup và restore</h2><span class="muted small">File gồm bảng, dữ liệu, trigger, procedure, function, view (như mysqldump --routines --triggers)</span></div>
+ {{if .RestoreErr}}<div class="alert err">{{.RestoreErr}}</div>{{end}}
+ {{with .Restore}}<div class="alert {{if .Dat}}ok{{else}}err{{end}}">{{if .Dat}}Restore khớp với CSDL gốc{{else}}Restore có chỗ không khớp{{end}} · file {{.KB}} KB · {{.Giay}} giây · đã xóa CSDL phụ {{.CSDL}}</div>
+ <div class="scroll"><table class="t"><thead><tr><th>Đối tượng</th><th>CSDL gốc</th><th>Sau restore</th><th>Kết quả</th></tr></thead><tbody>
+ {{range .Rows}}<tr><td>{{.Ten}}</td><td>{{.Goc}}</td><td>{{.Moi}}</td><td>{{template "dat" .Dat}}</td></tr>{{end}}
+ </tbody></table></div>{{end}}
+ <p class="muted small">Kiểm tra restore: backup CSDL chính, nạp vào một CSDL phụ, đối chiếu rồi xóa CSDL phụ. CSDL chính không bị thay đổi.</p>
+ <div class="fa">
+  <form method="post" action="/an-toan/backup"><button class="b p">Tải file backup</button></form>
+  <form method="post" action="/an-toan"><input type="hidden" name="viec" value="restore"><button class="b s">Kiểm tra restore</button></form>
+ </div>
+</section>
+<section class="pane">
+ <div class="ph"><h2>Import thiết bị từ CSV</h2><span class="muted small">Trigger trg_ThietBi_BI kiểm tra từng dòng; một dòng sai thì hủy cả file</span></div>
+ {{if .ImportErr}}<div class="alert err">{{.ImportErr}}</div>{{end}}
+ {{if .ImportOK}}<div class="alert ok">{{.ImportOK}} · <a href="/thiet-bi">Xem danh sách thiết bị</a></div>{{end}}
+ <form class="form" method="post" action="/an-toan" enctype="multipart/form-data">
+  <input type="hidden" name="viec" value="import">
+  <label>File CSV<input type="file" name="file" accept=".csv,text/csv" required></label>
+  <div class="fa"><button class="b p">Import</button><a class="b s" href="/an-toan/csv-mau">Tải CSV mẫu</a><a class="b s" href="/an-toan/csv-mau?loai=loi">Tải CSV có dòng sai</a></div>
+ </form>
+</section>
+{{end}}
+{{define "dat"}}{{if .}}<span class="bd ss">Đạt</span>{{else}}<span class="bd h">Không đạt</span>{{end}}{{end}}
+
 {{/* ================= THIẾT BỊ CỦA TÔI ================= */}}
 {{define "cuatoi"}}
 <div class="kpis k2">
